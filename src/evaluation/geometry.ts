@@ -40,8 +40,15 @@ const edges = (v: Point[]): [Point, Point][] =>
   v.map((p, i) => [p, v[(i + 1) % v.length]]);
 function inside(p: Point, v: Point[]) {
   if (v.length < 3) return false;
-  const vs = edges(v).map(([a, b]) => cross(a, b, p));
-  return vs.every((x) => x >= -EPS) || vs.every((x) => x <= EPS);
+  const es = edges(v);
+  let area2 = 0;
+  for (const [a, b] of es) area2 += a[0] * b[1] - b[0] * a[1];
+  if (Math.abs(area2) <= EPS * EPS) return false;
+  const sign = area2 > 0 ? 1 : -1;
+  return es.every(
+    ([a, b]) =>
+      sign * cross(a, b, p) >= -EPS * Math.hypot(b[0] - a[0], b[1] - a[1]),
+  );
 }
 export function distance(a: Primitive, b: Primitive) {
   let gap = 0;
