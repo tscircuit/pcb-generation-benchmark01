@@ -43,6 +43,7 @@ export function matchTopology(
       let arrangements: Record<string, string>[];
       if (
         ["resistor", "capacitor", "switch", "jumper"].includes(e.kind) &&
+        ekeys.length === 2 &&
         akeys.length === 2
       ) {
         const ks = akeys.sort();
@@ -71,8 +72,10 @@ export function matchTopology(
             break;
           }
           if (
-            (en in extension && extension[en] !== an) ||
-            (an in inverse && inverse[an] !== en)
+            (Object.prototype.hasOwnProperty.call(extension, en) &&
+              extension[en] !== an) ||
+            (Object.prototype.hasOwnProperty.call(inverse, an) &&
+              inverse[an] !== en)
           ) {
             okay = false;
             break;

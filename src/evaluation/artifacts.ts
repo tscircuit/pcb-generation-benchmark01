@@ -39,7 +39,7 @@ export function number(value: any): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   const text = String(value)
     .replaceAll("Ω", "")
-    .replaceAll("ohm", "")
+    .replace(/ohms?/gi, "")
     .replace(/[µμ]/g, "u")
     .trim();
   const scales: Record<string, number> = {
@@ -54,7 +54,7 @@ export function number(value: any): number | null {
     M: 1e6,
     G: 1e9,
   };
-  let m = text.match(/^([0-9]+(?:\.[0-9]+)?)\s*([pnumkKMGR]?)(?:F|V)?$/);
+  let m = text.match(/^([0-9]+(?:\.[0-9]+)?)\s*([pnumkKMGR]?)(?:[FfVv])?$/);
   if (m) return Number(m[1]) * scales[m[2]];
   m = text.match(/^([0-9]+)([RkKMmunp])([0-9]+)$/);
   return m ? Number(m[1] + "." + m[3]) * scales[m[2]] : null;
@@ -278,7 +278,7 @@ export function loadTscircuit(final: string) {
     const net = ids.length
       ? uf.find(ids[0])
       : cp.length && physical[cp[0]]
-        ? logical[physical[cp[0]].source_port_id][2]
+        ? (logical[physical[cp[0]].source_port_id]?.[2] ?? null)
         : null;
     if (net === null) f.unsupported.push("trace missing logical net");
     const route = trace.route ?? [];

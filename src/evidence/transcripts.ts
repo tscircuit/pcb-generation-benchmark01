@@ -39,15 +39,19 @@ function clean(value: any): any {
       .filter(([k]) => !/reasoning|encrypted|internal_chat|metadata/i.test(k))
       .map(([k, v]) => [
         k,
-        /^(api_key|token|password|secret|authorization)$/i.test(k)
+        /(?:^|[_-])(?:api[_-]?key|token|password|secret|authorization)$/i.test(
+          k,
+        )
           ? "[redacted credential]"
           : clean(v),
       ]),
   );
 }
 export function visibleItem(row: any): any | null {
-  if (row.type !== "response_item") return null;
+  if (!row || typeof row !== "object" || row.type !== "response_item")
+    return null;
   const p = row.payload;
+  if (!p || typeof p !== "object") return null;
   if (p.channel === "analysis" || p.phase === "analysis") return null;
   let keys: string[];
   if (p.type === "message" && ["user", "assistant"].includes(p.role))

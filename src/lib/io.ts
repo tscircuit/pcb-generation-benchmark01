@@ -48,9 +48,18 @@ export function walk(dir: string, recursive = true): string[] {
   return out.sort();
 }
 export function safe(base: string, p: string) {
-  const r = resolve(base, p),
-    real = existsSync(r) ? realpathSync(r) : r,
-    rel = relative(realpathSync(base), real);
+  const baseReal = realpathSync(base),
+    r = resolve(baseReal, p);
+  let ancestor = r;
+  const tail: string[] = [];
+  while (!existsSync(ancestor)) {
+    const parent = dirname(ancestor);
+    if (parent === ancestor) break;
+    tail.unshift(relative(parent, ancestor));
+    ancestor = parent;
+  }
+  const real = existsSync(ancestor) ? join(realpathSync(ancestor), ...tail) : r,
+    rel = relative(baseReal, real);
   if (rel === ".." || rel.startsWith("../") || isAbsolute(rel))
     throw Error("Path escapes run directory: " + p);
   return r;
@@ -62,10 +71,12 @@ export function finalCandidate(run: string): string | null {
   let f = r.final_attempt;
   if (typeof f === "number" && Number.isInteger(f))
     f = `artifacts/attempt-${String(f).padStart(2, "0")}`;
-  if (typeof f !== "string") return null;
+  if (typeof f !== "string" || !f.trim()) return null;
   let p = safe(run, f);
   if (!existsSync(p)) p = safe(run, "artifacts/" + f);
-  return existsSync(p) && lstatSync(p).isDirectory() ? p : null;
+  if (!existsSync(p) || !lstatSync(p).isDirectory()) return null;
+  if (relative(realpathSync(run), realpathSync(p)) === "") return null;
+  return p;
 }
 export function validId(s: string) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(s)) throw Error("Invalid ID: " + s);
